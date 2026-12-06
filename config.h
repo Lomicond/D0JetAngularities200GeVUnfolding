@@ -98,13 +98,13 @@ bool useGRefWeight = true;
 
 //New checks
 bool cutBefore = false;
-bool crossClosure = true;
+bool crossClosure = false;
 //New checks
 
 //TString McJetsFileData = "./Data/Output_sim_final_01022026_slimfix.root"; //inclusive
 //TString McJetsFileData = "./Data/Output_sim_cf_1902206_slim.root"; //inclusive
 //TString McJetsFileData = "./Data/Output_sim_konecny_3032026.root"; //inclusive
-TString McJetsFileData = "./Data/Output_test_final2.root"; //inclusive
+TString McJetsFileData = "./Data/MC_FINAL_25112026.root"; //inclusive
 //TString McJetsFileData = "./Data/Output_testTrue.root"; //inclusive
 
 
@@ -187,7 +187,7 @@ double McPtShift[3] = {0, 0, 0};
 
 //const vector<Int_t> PlotIterations = {1,2,3, 4, 5};
 
-const vector<Int_t> PlotIterations = {1, 2, 3, 4, 5, 6, 7, 8};
+const vector<Int_t> PlotIterations = {1, 2, 3, 4, 5};
 const Int_t nIter = PlotIterations.size();
 
 const vector<Int_t> sPlotIterations = {0,1,2};
@@ -391,9 +391,9 @@ vector<Double_t> angMcBinsVecCustom[nCentralityBins][nAngularities] = {
                 {-0.0001,0.0001, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 1}, //l12
                 {-0.0001,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.075, 0.1, 0.15, 0.2, 1}, //l13
                 {-0.0001,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7,0.8, 1}, //l10.5
-                {0, 0.3, 0.5, 0.65, 0.75, 0.85, 1.01}, //pTD
-                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 15.5, 25.5}, // Nconst
-                {0., 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1., 1.02, 1.05, 1.1, 2.} //l10
+                {0, 0.3, 0.5, 0.65, 0.75, 0.85, 0.9999, 1.0001}, //pTD
+                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
+                {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
 
         },
         {//Centrality 10-40%
@@ -402,9 +402,9 @@ vector<Double_t> angMcBinsVecCustom[nCentralityBins][nAngularities] = {
                 {-0.0001,0.0001, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 1}, //l12
                 {-0.0001,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.075, 0.1, 0.15, 0.2, 1}, //l13
                 {-0.0001,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1}, //l10.5
-                {0, 0.3, 0.5, 0.65, 0.75, 0.85, 1.01}, //pTD
-                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 15.5, 25.5}, // Nconst
-                {0., 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1., 1.02, 1.05, 1.1, 2.} //l10
+                {0, 0.3, 0.5, 0.65, 0.75, 0.85, 0.9999, 1.0001}, //pTD
+                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
+                {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
         },
         {//Centrality 40-80%
                 {-0.0001,0.0001, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3,0.4,0.5, 1}, //l11
@@ -412,9 +412,9 @@ vector<Double_t> angMcBinsVecCustom[nCentralityBins][nAngularities] = {
                 {-0.0001,0.0001, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3,0.4, 1}, //l12
                 {-0.0001,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.075, 0.1, 0.15, 0.2, 1}, //l13
                 {-0.0001,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1}, //l10.5
-                {0, 0.3, 0.5, 0.65, 0.75, 0.85, 1.01}, //pTD
-                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 15.5, 25.5}, // Nconst
-                {0., 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1., 1.02, 1.05, 1.1, 2.} //l10
+                {0, 0.3, 0.5, 0.65, 0.75, 0.85, 0.9999, 1.0001}, //pTD
+                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
+                {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
         }
         
 /*
@@ -550,9 +550,9 @@ vector<Double_t> angRecoBinsVec[nCentralityBins][nAngularities] = {
                 {0, 0.0001, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.25, 0.325, 0.4}, //l12
                 {0,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.0625, 0.075, 0.175, 0.475, 1}, //l13
                 {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1}, //l10.5
-                {0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.01}, //pTD
-                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 15.5, 25.5, 200.5}, // Nconst
-                {0., 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1., 1.02, 1.05, 1.1, 2.} //l10
+                {0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9999, 1.0001}, //pTD
+                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
+                {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
 
         },
         {//Centrality 10-40%
@@ -561,9 +561,9 @@ vector<Double_t> angRecoBinsVec[nCentralityBins][nAngularities] = {
                 {0,0.0001, 0.025, 0.05, 0.075, 0.1, 0.125, 0.225, 0.325, 0.425, 0.525, 0.625, 0.8}, //l12
                 {0,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.0625, 0.1625, 0.2625, 0.4625, 0.8}, //l13
                 {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1}, 
-                {0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.01},
-                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 15.5, 25.5, 200.5}, // Nconst
-                {0., 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1., 1.02, 1.05, 1.1, 2.} //l10
+                {0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9999, 1.0001},
+                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
+                {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
         },
         {//Centrality 40-80%
                 {0,0.0001, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1}, //l11
@@ -571,9 +571,9 @@ vector<Double_t> angRecoBinsVec[nCentralityBins][nAngularities] = {
                 {0,0.0001, 0.025, 0.05, 0.075, 0.1, 0.2, 0.3, 0.5, 0.7, 1}, //l12
                 {0,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.0625, 0.1625, 0.2625, 0.4625, 0.8}, //l13
                 {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1}, 
-                {0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.01},
-                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 15.5, 25.5, 200.5}, // Nconst
-                {0., 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1., 1.02, 1.05, 1.1, 2.} //l10
+                {0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.9999, 1.0001},
+                {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
+                {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
 
 
         },
@@ -837,6 +837,7 @@ TFile *fPaperD0Sys = NULL;
 // 9 general sys.
 TGraph *gPaperD0Sys[9][10];
 
+/*
 bool LoadPaperD0Systematics(const char *fileName = "Data/Paper/SysErrorsPaper.root")
 {
     if (fPaperD0Sys) return true;
@@ -863,6 +864,60 @@ bool LoadPaperD0Systematics(const char *fileName = "Data/Paper/SysErrorsPaper.ro
     }
 
     cout << "[LoadPaperD0Systematics] Loaded paper D0 systematics from "
+         << fileName << endl;
+
+    return true;
+}*/
+
+bool LoadPaperD0Systematics(
+    const char *fileName =
+        "./Data/RecEffAndSyst/D0_y1p0_results_sources.root")
+{
+    if (fPaperD0Sys) return true;
+
+    fPaperD0Sys = TFile::Open(fileName, "READ");
+
+    if (!fPaperD0Sys || fPaperD0Sys->IsZombie()) {
+        cout << "[LoadPaperD0Systematics] ERROR: Cannot open "
+             << fileName << endl;
+        exit(1);
+    }
+
+    const char *centNames[5] = {
+        "0_10", "10_20", "20_40", "40_60", "60_80"
+    };
+
+    const char *sourceNames[10] = {
+        "TPCTracking",
+        "PID",
+        "SignalExtraction",
+        "DaughterPtCut",
+        "TopologicalCut",
+        "DoubleCount",
+        "VertexSys",
+        "Secondary",
+        "Luminosity",
+        "total"
+    };
+
+    for (int ic = 0; ic < 5; ++ic) {
+        for (int ie = 0; ie < 10; ++ie) {
+            TString name = Form(
+                "Systematics/gSys_%s_%s",
+                sourceNames[ie], centNames[ic]);
+
+            gPaperD0Sys[ic][ie] =
+                dynamic_cast<TGraph*>(fPaperD0Sys->Get(name.Data()));
+
+            if (!gPaperD0Sys[ic][ie]) {
+                cout << "[LoadPaperD0Systematics] ERROR: Missing "
+                     << name << endl;
+                exit(1);
+            }
+        }
+    }
+
+    cout << "[LoadPaperD0Systematics] Loaded "
          << fileName << endl;
 
     return true;
@@ -916,7 +971,9 @@ double GetPaperD0SysWeight(int systematicSPlot, double centAlt, double d0pt)
     TGraph *g = gPaperD0Sys[centIndex][errIndex];
     if (!g) return 1.0;
 
-    double relSys = fabs(g->Eval(d0pt));
+    //double relSys = fabs(g->Eval(d0pt));
+    double relSys = g->Eval(d0pt);
+    if (relSys < 0.0) relSys = 0.0;
 
     double weight = 1.0 + sign * relSys;
 

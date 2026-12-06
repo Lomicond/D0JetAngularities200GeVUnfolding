@@ -1,395 +1,179 @@
 #!/usr/bin/env bash
+# Run from the project directory containing config.h. Requires Python >=3.6.
+# Nominal sPlot outputs, weights and the range-specific cache must exist.
+# Usage: bash Systematics/Binning/01_BinningJetPtNew.sh 1 10 [--dry-run]
+#        bash Systematics/Binning/01_BinningJetPtNew.sh 5 10 [--nominal-only]
 set -euo pipefail
-
-# ============================================================
-# Filtered jet-pT binning systematic scan for the D0-pT subrange
-#
-# Usage:
-#   ./Systematics/Binning/01_BinningJetPtNew.sh 5 10
-#
-# Philosophy:
-#   - keep the jet-pT binning style selected in the old large scan;
-#   - use the three final reco-binning styles (one per centrality) as
-#     reference styles, but—as in the old scan—apply one reco candidate
-#     to all centralities in a given Machine.C run;
-#   - for D0 pT >= 5 GeV/c, remove the unnecessary low-pT part of the
-#     references.  The 10-40% reference intentionally keeps the 4.5 edge;
-#   - keep the final true-level style 5,7,9,11,13,15,20;
-#   - add coherent reco-edge "nudging" ("seveleni"): 0, -0.5, +0.5 GeV/c.
-#     Only internal reco edges move; the first and last edges stay fixed.
-#
-# This gives 3 reco reference styles x 3 coherent shifts = 9 runs.
-#
-# Simple_splot.C is NOT run here.  This script assumes the nominal sPlot
-# outputs already exist; Machine.C receives the requested D0-pT range.
-# ============================================================
-
-# -------------------------
-# D0 pT range for Machine()
-# -------------------------
-if [[ $# -ne 2 ]]; then
-  echo "Usage: $0 MIN_PT_D0 MAX_PT_D0"
-  echo "Example: $0 5 10"
-  exit 1
-fi
-
-MIN_PT_D0="$1"
-MAX_PT_D0="$2"
-
-if ! [[ "${MIN_PT_D0}" =~ ^[0-9]+$ && "${MAX_PT_D0}" =~ ^[0-9]+$ ]]; then
-  echo "[error] MIN_PT_D0 and MAX_PT_D0 must be integers."
-  exit 1
-fi
-
-if (( MIN_PT_D0 >= MAX_PT_D0 )); then
-  echo "[error] MIN_PT_D0 must be smaller than MAX_PT_D0."
-  exit 1
-fi
-
-# The filtered candidate set below is intentionally constructed for
-# the D0-pT lower cut of 5 GeV/c.
-if (( MIN_PT_D0 != 5 )); then
-  echo "[error] This filtered jet-pT candidate set is prepared for MIN_PT_D0=5."
-  echo "        Requested MIN_PT_D0=${MIN_PT_D0}."
-  exit 1
-fi
-
-# -------------------------
-# Working-directory checks
-# -------------------------
-PROJECT_DIR="$(pwd -P)"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-
-[[ -f "${PROJECT_DIR}/config.h" ]]              || { echo "[error] Run this script from the main project directory: missing ./config.h"; exit 1; }
-[[ -f "${PROJECT_DIR}/config_hist.h" ]]         || { echo "[error] Run this script from the main project directory: missing ./config_hist.h"; exit 1; }
-[[ -f "${PROJECT_DIR}/Unfolding/Machine.C" ]]   || { echo "[error] Missing ./Unfolding/Machine.C"; exit 1; }
-
-command -v root    >/dev/null 2>&1 || { echo "[error] root is not in PATH"; exit 1; }
-command -v python3 >/dev/null 2>&1 || { echo "[error] python3 is not in PATH"; exit 1; }
-
-# =========================
-# User settings
-# =========================
-MACHINE_MACRO="${PROJECT_DIR}/Unfolding/Machine.C"
-INPUT_FILE="${PROJECT_DIR}/Data/Output_real_final_01022026.root"
-
-[[ -f "${INPUT_FILE}" ]] || { echo "[error] Missing input file: ${INPUT_FILE}"; exit 1; }
-
-# -------------------------
-# Filtered reco reference styles
-# -------------------------
-# These are the final reco styles from config.h, restricted to the useful
-# low-pT region for D0 pT >= 5 GeV/c.
-#
-# Important:
-#   * 0-10% and 40-80% naturally have an edge at 5.
-#   * 10-40% keeps 4.5 as the first reco edge.  With D0 pT >= 5 GeV/c,
-#     the 4.5-5 part is empty, and reco bins are not normalized by width
-#     before unfolding.
-#
-# As in the old 01_BinningJetPt.sh, each candidate is applied to all
-# centralities in one Machine.C run.  The labels only identify which
-# final-centrality style the candidate came from.
-RECO_REFERENCE_LABELS=(
-  "ref_0_10"
-  "ref_10_40"
-  "ref_40_80"
-)
-
-RECO_REFERENCE_EDGES=(
-  "5, 6, 7, 8, 9, 10, 13, 16, 25"
-  "4.5, 7, 10, 13, 16, 19, 25"
-  "5, 7, 9, 11, 13, 18, 25"
-)
-
-# Coherent reco-edge nudging, analogous to the angularity scans.
-# Only internal edges are shifted.
-RECO_EDGE_SHIFTS=(0 -0.5 0.5)
-
-# -------------------------
-# Filtered true-level style
-# -------------------------
-# This is the old final true binning with only the low-pT end removed.
-# It is kept fixed during the reco "seveleni".
-TRUE_EDGES="5, 7, 9, 11, 13, 15, 20"
-
-# -------------------------
-# Machine() parameters
-# -------------------------
-# Machine(fonllJet, CutOfNegative, minJetPtRecoCut, savedIter,
-#         InputFile, OutputFile, minPtD0Cut, maxPtD0Cut,
-#         OverrideMacro, ScanDir, usePriorShapeWeighting, systematicSPlot)
-FONLL_JET=1
-CUT_NEG=1
-MIN_JET_PT_RECO_CUT=-30
-SAVED_ITER=4
-USE_PRIOR_SHAPE_WEIGHTING=0
-SYSTEMATIC_SPLOT=0
-
-# Safety limit for testing. 0 = no limit.
-MAX_TOTAL_RUNS=0
-
-# Fine jet-pT step used for the coherent edge shift.
-EDGE_STEP=0.5
-
-# -------------------------
-# Output location
-# -------------------------
-SCAN_DIR="${SCRIPT_DIR}/scanJetPt_${MIN_PT_D0}_${MAX_PT_D0}"
-OVR_DIR="${SCAN_DIR}/overrides"
-RUN_DIR="${SCAN_DIR}/runs"
-SUMMARY="${SCAN_DIR}/summary.tsv"
-STABILITY="${SCAN_DIR}/stability.tsv"
-PLAN="${SCAN_DIR}/planned_combinations.tsv"
-
-mkdir -p \
-  "${OVR_DIR}" \
-  "${RUN_DIR}" \
-  "${SCAN_DIR}/Output" \
-  "${PROJECT_DIR}/OutputPdf"
-
-# =========================
-# Helper functions
-# =========================
-shift_edges() {
-  local edges_in="$1"
-  local shift="$2"
-
-  python3 - "${edges_in}" "${shift}" <<'PY'
+python3 - "$@" <<'PY'
+import argparse
+import csv
+import json
+from pathlib import Path
+import shutil
+import subprocess
 import sys
 
-edges = [float(x.strip()) for x in sys.argv[1].split(",") if x.strip()]
-shift = float(sys.argv[2])
+p = argparse.ArgumentParser(description='Jet-pT nominal + three reference styles with directional, width-limited reco shifts.')
+p.add_argument('minimum', type=int, choices=[1, 5])
+p.add_argument('maximum', type=int, choices=[10])
+p.add_argument('--dry-run', action='store_true', help='Write plan and overrides without ROOT or input checks.')
+p.add_argument('--nominal-only', action='store_true')
+p.add_argument('--cache-prefix', default='./Output/CacheRM', help='Without _1_10.root / _5_10.root suffix.')
+p.add_argument('--output', help='New output directory; defaults to Systematics/Binning/scanJetPtFinalV2_MIN_MAX.')
+a = p.parse_args()
+project = Path.cwd()
+for name in ['config.h', 'config_hist.h', 'Unfolding/Machine.C']:
+    if not (project/name).is_file():
+        sys.exit('Run from project directory; missing '+name)
+refs = [
+    [1,2,3,4,5,6,7,8,9,10,13,16,25],
+    [1,1.5,2,2.5,3,3.5,4.5,7,10,13,16,19,25],
+    [1,1.5,2,2.5,3,4,5,7,9,11,13,18,25]]
+truth = [1,2,3,4,5,7,9,11,13,15,20]
+# The explicit 5 replaces 4.5 in the second reference for the 5--10 mode.
+refs = [[a.minimum]+[x for x in r if x > a.minimum] for r in refs]
+truth = [a.minimum]+[x for x in truth if x > a.minimum]
+labels = ['ref_0_10', 'ref_10_40', 'ref_40_80']
+plan = [('nominal', 0, refs)]
+skipped = []
+for label, r in zip(labels, refs):
+    # shift is a direction, NOT a constant displacement in GeV/c.
+    for shift in [0, -1, 1]:
+        edges = list(r)
+        for k in range(1, len(r)-1):
+            requested = 0.5 if r[k] <= 5 else 1.0
+            gap = r[k]-r[k-1] if shift < 0 else r[k+1]-r[k]
+            edges[k] = r[k] + shift * min(requested, gap/2.0)
+        if any(y <= x for x,y in zip(edges, edges[1:])):
+            skipped.append((label, shift, 'non-increasing edges'))
+            continue
+        if len(edges) < len(truth):
+            skipped.append((label, shift, 'Ntrue > Nreco'))
+            continue
+        plan.append((label, shift, [edges]*3))
+scan = Path(a.output or 'Systematics/Binning/scanJetPtFinalV2_{}_{}'.format(a.minimum,a.maximum)).resolve()
+scan.mkdir(parents=True, exist_ok=True)
+# Refuse to mix a changed plan with older outputs. Use --output for a new scan.
+manifest = dict(version=2, shift_rule="0.5 at edges <=5, 1 above5, capped at half original directional gap", d0_range=[a.minimum,a.maximum], cache_prefix=a.cache_prefix,
+                truth=truth, plan=plan)
+manifest_text = json.dumps(manifest, indent=2)+'\n'
+mf = scan/'plan.json'
+if mf.exists() and mf.read_text() != manifest_text:
+    sys.exit('Existing scan has a different plan. Choose another --output directory.')
+mf.write_text(manifest_text)
+for name in ['overrides', 'runs', 'Output']:
+    (scan/name).mkdir(exist_ok=True)
 
-if len(edges) < 2:
-    raise SystemExit("Need at least two edges")
+def fmt(edges):
+    return ', '.join('{:g}'.format(x) for x in edges)
 
-# Shift only internal reco edges; keep the first and last fixed.
-if abs(shift) > 0:
-    for i in range(1, len(edges) - 1):
-        edges[i] = round(edges[i] + shift, 10)
+def override(recos):
+    lines = ['{', '  UseCachedRM = true;', '  FillStandardRM = false;',
+             '  FillCacheRM = false;', '  ClosureTest = false;', '  crossClosure = false;',
+             '  CacheRMFileName = '+json.dumps(a.cache_prefix)+';',
+             '  useCustomPtRecoBins = true;']
+    for ic, edges in enumerate(recos):
+        lines += ['  double reco%d[] = { %s };' % (ic,fmt(edges)),
+                  '  ptRecoBinsVec[%d].assign(reco%d, reco%d + %d);' % (ic,ic,ic,len(edges))]
+    lines += ['  double truth[] = { '+fmt(truth)+' };',
+              '  for (int ic=0; ic<nCentralityBins; ++ic)',
+              '    ptMcBinsVecCustom[ic].assign(truth, truth + %d);' % len(truth), '}']
+    return '\n'.join(lines)+'\n'
 
-for a, b in zip(edges, edges[1:]):
-    if not b > a:
-        raise SystemExit(f"Invalid shifted edges: {edges}")
-
-def fmt(x):
-    s = f"{x:.10f}".rstrip("0").rstrip(".")
-    return s if s else "0"
-
-print(", ".join(fmt(x) for x in edges))
+with (scan/'planned_combinations.tsv').open('w') as f:
+    w = csv.writer(f, delimiter='\t')
+    w.writerow(['run_id','reference','shift_direction','reco_0_10','reco_10_40','reco_40_80','true_edges'])
+    for i,(label,shift,recos) in enumerate(plan,1):
+        rid = 'r{:06d}'.format(i)
+        w.writerow([rid,label,shift]+[fmt(r) for r in recos]+[fmt(truth)])
+        (scan/'overrides'/('override_'+rid+'.C')).write_text(override(recos))
+with (scan/'skipped_combinations.tsv').open('w') as f:
+    w = csv.writer(f,delimiter='\t'); w.writerow(['reference','shift_direction','reason']); w.writerows(skipped)
+print('D0 range: {}--{}; nominal + {} variations'.format(a.minimum,a.maximum,len(plan)-1))
+print('Plan: '+str(scan/'planned_combinations.tsv'))
+print('Nominal override: '+str(scan/'overrides/override_r000001.C'))
+for row in skipped:
+    print('Skipped: {} direction={} ({})'.format(*row))
+if a.dry_run:
+    sys.exit(0)
+root = shutil.which('root')
+if not root:
+    sys.exit('root is not in PATH')
+cache = Path(a.cache_prefix+'_{}_{}.root'.format(a.minimum,a.maximum))
+for file in [cache, project/'Output/Output_ICS2.root', project/'Output/Output_D02.root']:
+    if not file.is_file():
+        sys.exit('Missing required input: '+str(file))
+# Check actual cache pT axes before starting any unfolding. Width limiting
+# introduces quarter-GeV edges in 1--10; a half-GeV cache cannot represent them.
+check_cache = scan/'check_cache_pt.C'
+needed_reco = sorted(set(x for _,_,rs in plan for r in rs for x in r))
+check_cache.write_text(
+    '{ TFile *f=TFile::Open('+json.dumps(str(cache.resolve()))+');\n'
+    'if (!f || f->IsZombie()) { gSystem->Exit(1); }\n'
+    'double re[]={'+fmt(needed_reco)+'}; double tr[]={'+fmt(truth)+'};\n'
+    'for (int c=0;c<3;++c) {\n'
+    'TH2 *h=dynamic_cast<TH2*>(f->Get(Form("hCacheMatchPt_cent%d",c)));\n'
+    'if (!h) { gSystem->Exit(1); }\n'
+    'for (int a=0;a<2;++a) { TAxis *ax=a ? h->GetYaxis():h->GetXaxis();\n'
+    'double *e=a ? tr:re; int n=a ? sizeof(tr)/sizeof(double):sizeof(re)/sizeof(double);\n'
+    'for (int i=0;i<n;++i) { bool found=false;\n'
+    'for (int b=1;b<=ax->GetNbins()+1;++b) '
+    'if (TMath::Abs(ax->GetBinLowEdge(b)-e[i])<1e-8) found=true;\n'
+    'if (!found) { cout << "Cache pT edge missing: " << e[i] << endl; '
+    'gSystem->Exit(1); } } } } f->Close(); delete f; }\n')
+with (scan/'check_cache_pt.log').open('w') as log:
+    result = subprocess.run([root,'-l','-b','-q',str(check_cache)],stdout=log,stderr=subprocess.STDOUT)
+if result.returncode:
+    sys.exit('Cache pT binning is incompatible; see '+str(scan/'check_cache_pt.log')+
+             '. Rebuild cache with matching edges (0.25 GeV/c reco grid covers both modes).')
+# Deliberately no implicit resume: reusing an existing output after changing
+# weights/config/cache would be unsafe. Completed runs require a fresh directory.
+selected = plan[:1] if a.nominal_only else plan
+for i in range(1,len(selected)+1):
+    if (scan/'runs'/('r{:06d}'.format(i))/'done').exists():
+        sys.exit('Completed run exists. Use a fresh --output directory to rerun.')
+(project/'OutputPdf').mkdir(exist_ok=True)
+for i,(label,shift,recos) in enumerate(selected,1):
+    rid = 'r{:06d}'.format(i)
+    run = scan/'runs'/rid
+    run.mkdir(exist_ok=True)
+    output = scan/'Output'/('OutputSpectra'+rid+'.root')
+    if output.exists():
+        sys.exit('Existing output; use a fresh --output directory: '+str(output))
+    macro = str(project/'Unfolding/Machine.C')+('++' if i == 1 else '+')
+    # InputFileIn=0 keeps the active config.h input rather than a stale filename.
+    command = '{}(true,true,-30,4,0,{},{},{},{},{},0,0)'.format(
+        macro,json.dumps(rid),a.minimum,a.maximum,
+        json.dumps(str(scan/'overrides'/('override_'+rid+'.C'))),json.dumps(str(scan)))
+    (run/'command.json').write_text(json.dumps([root,'-l','-b','-q',command],indent=2)+'\n')
+    print('[{}] {} direction={}; log: {}'.format(rid,label,shift,run/'root.log'),flush=True)
+    with (run/'root.log').open('w') as log:
+        result = subprocess.run([root,'-l','-b','-q',command],stdout=log,stderr=subprocess.STDOUT)
+    if result.returncode or not output.is_file() or output.stat().st_size == 0:
+        sys.exit('ROOT failed or output missing: '+str(run/'root.log'))
+    # Verify the output is readable and contains keys before marking success.
+    check = run/'check.C'
+    check.write_text('{ TFile *f=TFile::Open('+json.dumps(str(output))+'); '
+        'if (!f || f->IsZombie() || f->TestBit(TFile::kRecovered) || f->GetNkeys()==0) '
+        '{ gSystem->Exit(1); } f->Close(); delete f; }\n')
+    with (run/'check.log').open('w') as log:
+        result = subprocess.run([root,'-l','-b','-q',str(check)],stdout=log,stderr=subprocess.STDOUT)
+    if result.returncode:
+        sys.exit('Output validation failed: '+str(run/'check.log'))
+    summary = scan/'summary.tsv'
+    with summary.open('a') as f:
+        w = csv.writer(f, delimiter='\t')
+        if f.tell() == 0:
+            w.writerow(['run_id','reco_pt_min','reco_pt_max','reco_n_bins',
+                        'true_pt_min','true_pt_max','true_n_bins','min_width','max_width',
+                        'step','trend','reco_edges','true_edges','override_file','root_log',
+                        'reco_reference','shift_direction'])
+        r = recos[0]
+        widths = [y-x for x,y in zip(r,r[1:])]
+        w.writerow([rid,r[0],r[-1],len(r)-1,truth[0],truth[-1],len(truth)-1,
+                    min(widths),max(widths),0.25,label,fmt(r),fmt(truth),
+                    str(scan/'overrides'/('override_'+rid+'.C')),str(run/'root.log'),label,shift])
+    # For nominal, per-centrality edges are recorded in planned_combinations.tsv.
+    (run/'done').write_text('ROOT returned success; output opened with keys.\n')
+print('Done: '+str(scan/'Output'))
 PY
-}
-
-edge_stats() {
-  local edges_in="$1"
-
-  python3 - "${edges_in}" <<'PY'
-import sys
-
-edges = [float(x.strip()) for x in sys.argv[1].split(",") if x.strip()]
-if len(edges) < 2:
-    raise SystemExit("Need at least two edges")
-
-widths = [b - a for a, b in zip(edges, edges[1:])]
-if any(w <= 0 for w in widths):
-    raise SystemExit(f"Non-increasing edges: {edges}")
-
-def fmt(x):
-    s = f"{x:.10f}".rstrip("0").rstrip(".")
-    return s if s else "0"
-
-print(fmt(edges[0]), fmt(edges[-1]), len(edges) - 1, fmt(min(widths)), fmt(max(widths)))
-PY
-}
-
-run_in_file() {
-  local run_id="$1"
-  local file="$2"
-  [[ -f "${file}" ]] || return 1
-  grep -q "^${run_id}[[:space:]]" "${file}"
-}
-
-run_is_complete() {
-  local run_id="$1"
-  run_in_file "${run_id}" "${SUMMARY}" && run_in_file "${run_id}" "${STABILITY}"
-}
-
-remove_run_from_file() {
-  local run_id="$1"
-  local file="$2"
-  [[ -f "${file}" ]] || return 0
-
-  local tmp="${file}.tmp.$$"
-  grep -v "^${run_id}[[:space:]]" "${file}" > "${tmp}" || true
-  mv "${tmp}" "${file}"
-}
-
-# =========================
-# Build a complete plan first
-# =========================
-printf "plan_index\treco_reference\tedge_shift\treco_edges_base\treco_edges\ttrue_edges\n" > "${PLAN}"
-
-plan_index=0
-for i in "${!RECO_REFERENCE_LABELS[@]}"; do
-  RECO_REFERENCE="${RECO_REFERENCE_LABELS[$i]}"
-  RECO_EDGES_BASE="${RECO_REFERENCE_EDGES[$i]}"
-
-  for EDGE_SHIFT in "${RECO_EDGE_SHIFTS[@]}"; do
-    RECO_EDGES="$(shift_edges "${RECO_EDGES_BASE}" "${EDGE_SHIFT}")"
-
-    ((plan_index += 1))
-    printf "%d\t%s\t%s\t%s\t%s\t%s\n" \
-      "${plan_index}" \
-      "${RECO_REFERENCE}" \
-      "${EDGE_SHIFT}" \
-      "${RECO_EDGES_BASE}" \
-      "${RECO_EDGES}" \
-      "${TRUE_EDGES}" \
-      >> "${PLAN}"
-  done
-done
-
-echo "========== Filtered jet-pT binning scan =========="
-echo "D0 pT range:           ${MIN_PT_D0}-${MAX_PT_D0} GeV/c"
-echo "Reco reference styles: ${#RECO_REFERENCE_LABELS[@]}"
-echo "Reco edge shifts:      ${RECO_EDGE_SHIFTS[*]} GeV/c"
-echo "True edges:            ${TRUE_EDGES}"
-echo "Planned runs:          ${plan_index}"
-echo "Plan:                  ${PLAN}"
-echo "Scan directory:        ${SCAN_DIR}"
-echo
-
-# =========================
-# Summary header
-# =========================
-if [[ ! -f "${SUMMARY}" ]]; then
-  printf "run_id\treco_pt_min\treco_pt_max\treco_n_bins\ttrue_pt_min\ttrue_pt_max\ttrue_n_bins\tmin_width\tmax_width\tstep\ttrend\treco_edges\ttrue_edges\toverride_file\troot_log\treco_reference\tedge_shift\treco_edges_base\n" > "${SUMMARY}"
-fi
-
-# =========================
-# Main loop
-# =========================
-runs_started=0
-ACLIC_SUFFIX="++"
-
-while IFS=$'\t' read -r PLAN_INDEX RECO_REFERENCE EDGE_SHIFT RECO_EDGES_BASE RECO_EDGES TRUE_EDGES_THIS; do
-  [[ "${PLAN_INDEX}" == "plan_index" ]] && continue
-
-  printf -v RUN_ID "r%06d" "${PLAN_INDEX}"
-
-  if run_is_complete "${RUN_ID}"; then
-    echo "[resume] ${RUN_ID} ${RECO_REFERENCE}, shift=${EDGE_SHIFT} is already complete -> skip"
-    continue
-  fi
-
-  if (( MAX_TOTAL_RUNS > 0 && runs_started >= MAX_TOTAL_RUNS )); then
-    echo "Reached MAX_TOTAL_RUNS=${MAX_TOTAL_RUNS}, stopping."
-    exit 0
-  fi
-
-  remove_run_from_file "${RUN_ID}" "${SUMMARY}"
-  remove_run_from_file "${RUN_ID}" "${STABILITY}"
-
-  read -r RECO_PT_MIN RECO_PT_MAX RECO_N_BINS RECO_MIN_WIDTH RECO_MAX_WIDTH \
-    < <(edge_stats "${RECO_EDGES}")
-
-  read -r TRUE_PT_MIN TRUE_PT_MAX TRUE_N_BINS TRUE_MIN_WIDTH TRUE_MAX_WIDTH \
-    < <(edge_stats "${TRUE_EDGES_THIS}")
-
-  # Keep the same safety condition as in the old jet-pT scan.
-  if (( TRUE_N_BINS > RECO_N_BINS )); then
-    echo "[skip] ${RUN_ID}: N_true=${TRUE_N_BINS} > N_reco=${RECO_N_BINS}"
-    continue
-  fi
-
-  ((runs_started += 1))
-
-  OVR_FILE="${OVR_DIR}/override_${RUN_ID}_${RECO_REFERENCE}_shift${EDGE_SHIFT}.C"
-  OUT_DIR="${RUN_DIR}/${RUN_ID}"
-  ROOT_LOG="${OUT_DIR}/root.log"
-
-  rm -rf "${OUT_DIR}"
-  mkdir -p "${OUT_DIR}"
-
-  # -------------------------
-  # Override macro for Machine.C
-  # -------------------------
-  cat > "${OVR_FILE}" <<EOF_OVR
-{
-  cout << "[override] filtered jet-pT binning scan" << endl;
-  cout << "[override] source style: ${RECO_REFERENCE}" << endl;
-  cout << "[override] coherent reco shift: ${EDGE_SHIFT} GeV/c" << endl;
-  cout << "[override] jet-pT reco edges: ${RECO_EDGES}" << endl;
-  cout << "[override] jet-pT true edges: ${TRUE_EDGES_THIS}" << endl;
-
-  // Binning variations are built directly from the TTree response.
-  UseCachedRM = true;
-  FillStandardRM = false;
-  FillCacheRM = false;
-
-  useCustomPtRecoBins = true;
-
-  // Match the old jet-pT scan: one reco candidate is applied to all
-  // centralities in a given run.  Centrality-specific final styles can
-  // therefore still be selected independently from the scan afterwards.
-  for (int ic = 0; ic < nCentralityBins; ++ic) ptRecoBinsVec[ic].clear();
-
-  double reco_edges[] = { ${RECO_EDGES} };
-  int nReco = (int)(sizeof(reco_edges) / sizeof(double));
-
-  for (int ic = 0; ic < nCentralityBins; ++ic) {
-    for (int i = 0; i < nReco; ++i) {
-      ptRecoBinsVec[ic].push_back(reco_edges[i]);
-    }
-  }
-
-  for (int ic = 0; ic < nCentralityBins; ++ic) ptMcBinsVecCustom[ic].clear();
-
-  double true_edges[] = { ${TRUE_EDGES_THIS} };
-  int nTrue = (int)(sizeof(true_edges) / sizeof(double));
-
-  for (int ic = 0; ic < nCentralityBins; ++ic) {
-    for (int i = 0; i < nTrue; ++i) {
-      ptMcBinsVecCustom[ic].push_back(true_edges[i]);
-    }
-  }
-}
-EOF_OVR
-
-  TREND="filtered_${RECO_REFERENCE}_shift${EDGE_SHIFT}"
-
-  printf "%s\t%s\t%s\t%d\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
-    "${RUN_ID}" \
-    "${RECO_PT_MIN}" "${RECO_PT_MAX}" "${RECO_N_BINS}" \
-    "${TRUE_PT_MIN}" "${TRUE_PT_MAX}" "${TRUE_N_BINS}" \
-    "${RECO_MIN_WIDTH}" "${RECO_MAX_WIDTH}" "${EDGE_STEP}" "${TREND}" \
-    "${RECO_EDGES}" "${TRUE_EDGES_THIS}" "${OVR_FILE}" "${ROOT_LOG}" \
-    "${RECO_REFERENCE}" "${EDGE_SHIFT}" "${RECO_EDGES_BASE}" \
-    >> "${SUMMARY}"
-
-  ROOT_CMD="${MACHINE_MACRO}${ACLIC_SUFFIX}( ${FONLL_JET}, ${CUT_NEG}, ${MIN_JET_PT_RECO_CUT}, ${SAVED_ITER}, \"${INPUT_FILE}\", \"${RUN_ID}\", ${MIN_PT_D0}, ${MAX_PT_D0}, \"${OVR_FILE}\", \"${SCAN_DIR}\", ${USE_PRIOR_SHAPE_WEIGHTING}, ${SYSTEMATIC_SPLOT} )"
-  printf '%s\n' "root -l -b -q '${ROOT_CMD}'" > "${OUT_DIR}/root_command.txt"
-
-  echo "[${RUN_ID}] ${RECO_REFERENCE}, shift=${EDGE_SHIFT} GeV/c"
-  echo "           reco: ${RECO_EDGES}"
-  echo "           true: ${TRUE_EDGES_THIS}"
-
-  if ! root -l -b -q "${ROOT_CMD}" > "${ROOT_LOG}" 2>&1; then
-    echo "[error] ROOT failed for ${RUN_ID}. Last 80 lines of the log:"
-    tail -n 80 "${ROOT_LOG}" || true
-    exit 1
-  fi
-
-  ACLIC_SUFFIX="+"
-
-  echo "[done] ${RUN_ID} -> ${OUT_DIR}"
-done < "${PLAN}"
-
-echo
-echo "Done."
-echo "Planned combinations: ${PLAN}"
-echo "Summary:              ${SUMMARY}"
-echo "Stability:            ${STABILITY}"
-echo "Machine runs:         ${RUN_DIR}"
-echo "Spectra:              ${SCAN_DIR}/Output/"

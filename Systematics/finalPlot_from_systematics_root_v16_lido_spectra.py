@@ -51,27 +51,28 @@ from matplotlib.legend_handler import HandlerBase
 from matplotlib.patches import Polygon
 
 # ---------------- default user inputs ----------------
-DEFAULT_ROOT_FILE = "Systematics/final_systematics_results_v10.root"
-DEFAULT_OUTPUT_DIR = "FinalPlot"
+#DEFAULT_ROOT_FILE = "Systematics/final_systematics_results_v10.root"
+DEFAULT_ROOT_FILE = "Systematics/final_systematics_results_v10_5_10.root"
+DEFAULT_OUTPUT_DIR = "FinalPlot_5_10"
 DEFAULT_ALL_GRAPHS_SUBDIR = "AllGraphs"
 VERSION_TAG = "_v9"
 
 # Optional LIDO/model comparison. It is drawn only in results_RCP*_v9.pdf,
 # i.e. in plot_rcp_pages(), not in the overlay or spectra plots.
 SHOW_LIDO_MODEL_DEFAULT = False
-DEFAULT_LIDO_ROOT_FILE = "Systematics/lido_model_rcp.root"
+DEFAULT_LIDO_ROOT_FILE = "Systematics/lido_model_rcp_5_10.root"
 LIDO_MODEL_LABEL = "LIDO model"
 
 # These are only used in plot annotations now. The input ROOT file already
 # contains the final selected iteration and final systematic uncertainties.
 Method = "ICS"
 jet_pt_range_label = r"$5 < p_{\mathrm{T,jet}}$ [GeV/$c$] $< 20$, $|\eta_{\mathrm{jet}}| < 0.6$"
-d0_pt_range_label = r"$1 < p_{\mathrm{T,D}^{0}}$ [GeV/$c$] $< 10$, $|y_{\mathrm{D}^{0}}| < 0.6$"
+d0_pt_range_label = r"$5 < p_{\mathrm{T,D}^{0}}$ [GeV/$c$] $< 10$, $|y_{\mathrm{D}^{0}}| < 0.6$"
 
 # Keep the same choices as in the old plotting script.
 lambdas_to_plot = [5, 1, 2, 3, 4]
 #lambdas_overlay = [5, 1, 2, 3, 4]
-lambdas_overlay = [5, 1]
+lambdas_overlay = [5, 1, 4]
 rcp_lambdas_to_plot = [5, 1, 2, 3, 4]
 rcp_overlay_lambdas = [5, 2, 4]
 
@@ -82,14 +83,14 @@ rcp_overlay_lambdas = [5, 2, 4]
 # Variable indices:
 #   0 = z, 1 = lambda_1^1, 2 = lambda_1.5^1, 3 = lambda_2^1,
 #   4 = lambda_3^1, 5 = lambda_0.5^1, 6 = p_T^D
-COMBINED_PANEL_VARIABLES = [5, 1, 2, 3, 4]
+COMBINED_PANEL_VARIABLES = [1, 3]
 
 # R_CP selection indices:
 #   0 = 0-10% / 10-40%
 #   1 = 0-10% / 40-80%
 #   2 = 10-40% / 40-80%
 # Entries can also be given directly as "0/1", "0/2", and "1/2".
-COMBINED_PANEL_RCP_SELECTION = [0, 1, 2]
+COMBINED_PANEL_RCP_SELECTION = [1, 2]
 
 # Share the y-scale independently within the spectra row and the complete R_CP
 # block.  The x-axis is always shared by all axes in each variable column.
@@ -377,7 +378,7 @@ LIDO_SPECTRA_LINE_ALPHA = 0.95
 
 ANGULARITY_OVERLAY_XLABEL = r"$\lambda_{\alpha}^{1}$"
 
-SHOW_PRELIMINARY_LABEL = True
+SHOW_PRELIMINARY_LABEL = False
 PRELIMINARY_LABEL = "STAR Preliminary"
 PRELIMINARY_LABEL_COLOR = "red"
 PRELIMINARY_LABEL_FONTSIZE = 15

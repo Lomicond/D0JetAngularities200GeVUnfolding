@@ -58,7 +58,7 @@ VERSION_TAG = "_v9"
 # i.e. in plot_rcp_pages(), not in the overlay or spectra plots.
 SHOW_LIDO_MODEL_DEFAULT = False
 DEFAULT_LIDO_ROOT_FILE = "Systematics/lido_model_rcp.root"
-LIDO_MODEL_LABEL = "LIDO model"
+LIDO_MODEL_LABEL = "LIDO model (MPI = off) Stat. unc. only "
 
 # These are only used in plot annotations now. The input ROOT file already
 # contains the final selected iteration and final systematic uncertainties.
@@ -71,7 +71,9 @@ lambdas_to_plot = [5, 1, 2, 3, 4]
 #lambdas_overlay = [5, 1, 2, 3, 4]
 lambdas_overlay = [5, 1, 4]
 rcp_lambdas_to_plot = [5, 1, 2, 3, 4]
-rcp_overlay_lambdas = [5, 1, 2, 3, 4]
+#rcp_overlay_lambdas = [5, 1, 2, 3, 4]
+rcp_overlay_lambdas = [5, 4]
+
 
 # --- LIDO drawing control ---
 CLIP_LIDO_TO_DATA_RANGE = True
@@ -312,20 +314,20 @@ RCP_OVERLAY_UNC_FONTSIZE = 12
 
 # Separate legend placement for results_by_centrality*.pdf.
 # It is intentionally independent of the R_CP overlay settings.
-SPECTRA_OVERLAY_HEADER_X = 0.59
+SPECTRA_OVERLAY_HEADER_X = 0.45
 SPECTRA_OVERLAY_HEADER_Y = 0.97
-SPECTRA_OVERLAY_HEADER_FONTSIZE = 12
+SPECTRA_OVERLAY_HEADER_FONTSIZE = 16
 
-SPECTRA_OVERLAY_ANG_X = 0.58
-SPECTRA_OVERLAY_ANG_Y = 0.76
-SPECTRA_OVERLAY_ANG_FONTSIZE = 12
+SPECTRA_OVERLAY_ANG_X = 0.44
+SPECTRA_OVERLAY_ANG_Y = 0.70
+SPECTRA_OVERLAY_ANG_FONTSIZE = 16
 
-SPECTRA_OVERLAY_UNC_X = 0.58
-SPECTRA_OVERLAY_UNC_Y = 0.71
-SPECTRA_OVERLAY_UNC_FONTSIZE = 12
+SPECTRA_OVERLAY_UNC_X = 0.44
+SPECTRA_OVERLAY_UNC_Y = 0.64
+SPECTRA_OVERLAY_UNC_FONTSIZE = 16
 
-ANGULARITY_OVERLAY_LABEL_FONTSIZE = 13
-ANGULARITY_OVERLAY_TICK_LABEL_FONTSIZE = 12
+ANGULARITY_OVERLAY_LABEL_FONTSIZE = 14
+ANGULARITY_OVERLAY_TICK_LABEL_FONTSIZE = 14
 
 SPECTRA_OVERLAY_CENT_X = 0.96
 SPECTRA_OVERLAY_CENT_Y = 0.09
@@ -411,9 +413,9 @@ def add_rcp_overlay_legend(ax: Any, handles: list, labels: list) -> None:
     
 def lido_legend_handle() -> LidoBandLegend:
     return LidoBandLegend(
-        facecolor="tab:blue",
+        facecolor="tab:pink",
         alpha=0.25,
-        linecolor="tab:blue",
+        linecolor="tab:pink",
         linewidth=1.5,
     )
 
@@ -660,7 +662,7 @@ class HandlerMultiColorSysBox(HandlerBase):
         return artists
 
 class LidoBandLegend:
-    def __init__(self, facecolor="tab:blue", alpha=0.25, linecolor="tab:blue", linewidth=1.5):
+    def __init__(self, facecolor="tab:pink", alpha=0.25, linecolor="tab:pink", linewidth=1.5):
         self.facecolor = facecolor
         self.alpha = alpha
         self.linecolor = linecolor
@@ -762,17 +764,31 @@ def _member_array(obj: Any, name: str, n: Optional[int] = None, default: float =
 
 
 def read_tgraph_asymm(obj: Any) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Return x, y, exlow, exhigh, eylow, eyhigh from TGraphAsymmErrors."""
+    """Return x, y, exlow, exhigh, eylow, eyhigh from TGraphAsymmErrors or TGraphErrors."""
     x = _member_array(obj, "fX")
     y = _member_array(obj, "fY")
     n = min(len(x), len(y))
     x = x[:n]
     y = y[:n]
 
+    # TGraphAsymmErrors
     exl = _member_array(obj, "fEXlow", n=n, default=0.0)
     exh = _member_array(obj, "fEXhigh", n=n, default=0.0)
     eyl = _member_array(obj, "fEYlow", n=n, default=0.0)
     eyh = _member_array(obj, "fEYhigh", n=n, default=0.0)
+
+    # TGraphErrors fallback: symmetric errors are stored as fEX/fEY.
+    ex = _member_array(obj, "fEX", n=n, default=0.0)
+    ey = _member_array(obj, "fEY", n=n, default=0.0)
+
+    if np.all(exl == 0.0) and np.all(exh == 0.0) and np.any(ex != 0.0):
+        exl = ex.copy()
+        exh = ex.copy()
+
+    if np.all(eyl == 0.0) and np.all(eyh == 0.0) and np.any(ey != 0.0):
+        eyl = ey.copy()
+        eyh = ey.copy()
+
     return x, y, exl, exh, eyl, eyh
 
 
@@ -1023,7 +1039,7 @@ def draw_lido_model(
         x,
         y_low,
         y_high,
-        color="tab:blue",
+        color="tab:pink",
         alpha=0.25,
         linewidth=0.0,
         zorder=0.6,
@@ -1033,7 +1049,7 @@ def draw_lido_model(
     ax.plot(
         x,
         y,
-        color="tab:blue",
+        color="tab:pink",
         linewidth=1.5,
         linestyle="-",
         zorder=0.8,
@@ -1369,7 +1385,7 @@ def set_logy_with_margin(ax: Any, y_values: Iterable[np.ndarray], low_errors: It
         ymin = min(ymin_candidates)
         ymax = max(ymax_candidates)
         if ymin > 0 and ymax > ymin:
-            ax.set_ylim(ymin * 0.5, ymax * factor)
+            ax.set_ylim(ymin * 0.5, ymax * factor) #0.5
 
 
 def safe_filename_part(text: Any) -> str:

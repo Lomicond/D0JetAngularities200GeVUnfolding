@@ -340,7 +340,7 @@ TH2D* MakeFlat2D(THnSparseF* H, const char* name="RMflat") {
 }
 
     // ---------- cache binning ----------
-    const Int_t nPtRecoCache  = 98;
+    const Int_t nPtRecoCache  = 196;
     const Double_t ptRecoMin  = 1.0;
     const Double_t ptRecoMax  =  50.0;
 
