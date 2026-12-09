@@ -365,21 +365,42 @@ void CheckAllCacheCompatibility(TFile *fCache){
 
     for (int iCent = 0; iCent < nCentralityBins; iCent++) {
 
-        CheckCacheCompatibility1D(Form("pT reco cent %d", iCent),
-                                  nPtRecoCache, ptRecoMin, ptRecoMax,
-                                  ptRecoBinsVec[iCent]);
+        // Validate the axes stored in the file, not cache-construction constants.
+        TH2D *ptMatch = dynamic_cast<TH2D*>(fCache->Get(Form("hCacheMatchPt_cent%d", iCent)));
+        TH1D *ptMiss = dynamic_cast<TH1D*>(fCache->Get(Form("hCacheMissPt_cent%d", iCent)));
+        TH1D *ptFake = dynamic_cast<TH1D*>(fCache->Get(Form("hCacheFakePt_cent%d", iCent)));
+        THnSparseD *zMatch = dynamic_cast<THnSparseD*>(fCache->Get(Form("hCacheMatchPtZ_cent%d", iCent)));
+        TH2D *zMiss = dynamic_cast<TH2D*>(fCache->Get(Form("hCacheMissPtZ_cent%d", iCent)));
+        TH2D *zFake = dynamic_cast<TH2D*>(fCache->Get(Form("hCacheFakePtZ_cent%d", iCent)));
+        if (!ptMatch || !ptMiss || !ptFake || !zMatch || !zMiss || !zFake)
+            throw std::runtime_error("Incomplete pT/z cache");
+        if (zMatch->GetNdimensions() != 4)
+            throw std::runtime_error("Expected a four-dimensional pT/z cache");
 
-        CheckCacheCompatibility1D(Form("pT true cent %d", iCent),
-                                  nPtTrueCache, ptTrueMin, ptTrueMax,
-                                  ptMcBinsVecCustom[iCent]);
-
-        CheckCacheCompatibility1D(Form("z reco cent %d", iCent),
-                                  nZRecoCache, zRecoMin, zRecoMax,
-                                  zRecoBinsVec[iCent]);
-
-        CheckCacheCompatibility1D(Form("z true cent %d", iCent),
-                                  nZTrueCache, zTrueMin, zTrueMax,
-                                  zMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("pT matched reco cent %d", iCent),
+                            ptMatch->GetXaxis(), ptRecoBinsVec[iCent]);
+        CheckCacheAxisEdges(Form("pT matched true cent %d", iCent),
+                            ptMatch->GetYaxis(), ptMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("pT miss cent %d", iCent),
+                            ptMiss->GetXaxis(), ptMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("pT fake cent %d", iCent),
+                            ptFake->GetXaxis(), ptRecoBinsVec[iCent]);
+        CheckCacheAxisEdges(Form("z matched reco pT cent %d", iCent),
+                            zMatch->GetAxis(0), ptRecoBinsVec[iCent]);
+        CheckCacheAxisEdges(Form("z matched reco z cent %d", iCent),
+                            zMatch->GetAxis(1), zRecoBinsVec[iCent]);
+        CheckCacheAxisEdges(Form("z matched true pT cent %d", iCent),
+                            zMatch->GetAxis(2), ptMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("z matched true z cent %d", iCent),
+                            zMatch->GetAxis(3), zMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("z miss pT cent %d", iCent),
+                            zMiss->GetXaxis(), ptMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("z miss z cent %d", iCent),
+                            zMiss->GetYaxis(), zMcBinsVecCustom[iCent]);
+        CheckCacheAxisEdges(Form("z fake pT cent %d", iCent),
+                            zFake->GetXaxis(), ptRecoBinsVec[iCent]);
+        CheckCacheAxisEdges(Form("z fake z cent %d", iCent),
+                            zFake->GetYaxis(), zRecoBinsVec[iCent]);
 
         for (int iAng = 0; iAng < nAngularities; ++iAng) {
 
@@ -452,7 +473,7 @@ void DrawAllBinning()
 {
     gStyle->SetOptStat(0);
 
- 
+
     TLatex latex;
     latex.SetNDC();
     latex.SetTextFont(42);
@@ -2037,7 +2058,7 @@ void plotComparison1D(TCanvas *can, const Int_t &iCent){
 
                 NormalizeByBinWidth(&hBackfoldedPt[iCent][iter], 2000 + iter);
                 hBackFoldBayRatios[iter] = *((TH1D *) hBackfoldedPt[iCent][iter].Clone(Form("hBackFoldBayRatios_%i_%i", iter, iCent)));
-                
+
                 hBackFoldBayRatios[iter].Divide(&hRealDataPtCopy);
 
             //Pearson coefficients
@@ -2124,7 +2145,7 @@ void plotComparison1D(TCanvas *can, const Int_t &iCent){
                 for (int iBin = 1; iBin <= hBayRatiosStep[iter].GetNbinsX(); iBin++) {
                     double x = hBayRatiosStep[iter].GetBinCenter(iBin);
                     if (x <= 5 || x >= 20) continue;
-                    
+
 
                     double ratio = hBayRatiosStep[iter].GetBinContent(iBin);
                     if (!std::isfinite(ratio) || ratio <= 0) continue;
@@ -2158,7 +2179,7 @@ void plotComparison1D(TCanvas *can, const Int_t &iCent){
 
 
 
-        
+
 
         DrawLineOne();
 
@@ -2716,7 +2737,7 @@ void plotComparison2D(TCanvas *can, const Int_t &iCent, TString var) {
 
     }
 
- 
+
     //Right Down
     can->cd(4);
 
@@ -2807,7 +2828,7 @@ void plotComparison2D(TCanvas *can, const Int_t &iCent, TString var) {
 
         can->cd(3);
 
- 
+
         hUnfolded2DCopy_Y[iter].Draw(iter==0?"":"same");
         if(iter == 0 && !ClosureTest) {
             hRealDataCopyY.Draw("same");
@@ -3190,7 +3211,7 @@ for (int iter = nIter - 1; iter >= 1; iter--) {
      << MeanAbsoluteDrift_X * 100 << "\t"
      << RMSDrift_X * 100          << "\t"
      << WeightedDrift_X * 100 << "\t"
-     << UnfoldedToMc_x * 100 
+     << UnfoldedToMc_x * 100
      << "\n";
 
     fout << runId << "\t"
@@ -4869,7 +4890,7 @@ void plotFinalComp(TCanvas *can, const char *ScanDir = "default") {
     //create results file
     TFile *fOutput = new TFile("Output/Results.root", "RECREATE");
         fOutput->cd();
-    
+
     for (int iCent = 0; iCent < 3; iCent++) {
 
         can->cd(iCent + 7);
@@ -4886,7 +4907,7 @@ void plotFinalComp(TCanvas *can, const char *ScanDir = "default") {
         int iter = GivenIter-1;// niter
         ////iter = savedIter-1;
 
-    
+
 
         Unfolded1D[iCent] = *(TH1D*)hUnfoldedPt[iCent][iter].Clone(Form("Unfolded1D_Copy_%i", iCent));
         Unfolded1D[iCent].SetMarkerStyle(20);
@@ -4933,7 +4954,7 @@ void plotFinalComp(TCanvas *can, const char *ScanDir = "default") {
             Unfolded2D_X[iVar][iCent].Scale(1. / NumberOfWEvents[iCent]);
             NormalizeFinalSpectraPt(&Unfolded2D_X[iVar][iCent], 2001 + iVar);
             Unfolded2D_X[iVar][iCent].GetYaxis()->SetRangeUser(1e-11, 0.1);
- 
+
             Unfolded2D_X[iVar][iCent].Write()
 
 ;
@@ -5099,7 +5120,7 @@ fOutput->Close();
 
     cout << "[fMach] writing to: " << fMachName << endl;
     fMach->cd();
-    
+
     TH1D _Unfolded1D[3];
     TH1D _Unfolded2D_X[nAngularities + 1][3];
 
@@ -5119,7 +5140,7 @@ fOutput->Close();
 
         TString baseName = Form("it%d_%s",iTer, Method.Data());
 
-        _Unfolded1D[iCent].SetDirectory(0); 
+        _Unfolded1D[iCent].SetDirectory(0);
         _Unfolded1D[iCent].SetLineColor(kRed);
         _Unfolded1D[iCent].SetMarkerColor(kRed);
         TString fullTitle1D = Form("d0pt_%d_%s", iCent, baseName.Data());
@@ -5380,7 +5401,7 @@ for(int iLamb = 0; iLamb < nAngularities + 1; iLamb++){
             for (int iVar = 0; iVar < nAngularities + 1; iVar++) {
                 for (int iter = 2; iter < 5; iter++) {
                                         //set all colours to black
-        
+
             //TString baseName = Form("fj_%d_CONeg_%d_minJetPtRecoCut_%.1f_it%d_%s",
              //           FONLLjet, CutOfNegative, (double)minJetPtRecoCut, iter, Method.Data());
                         TString baseName = Form("%d_it%d_%s",nthParam,iter, Method.Data());
@@ -6505,7 +6526,7 @@ if (useGRefWeight) {
     assignTree(jetTree, mcJet, recoJet);
     Double_t nEntries = jetTree->GetEntries();
 
- 
+
 
 
     nEntries /= DividedMcDataBy;
@@ -6535,7 +6556,7 @@ if (useGRefWeight) {
     //TFile *fEkvi = new TFile("Tests/EkviBinning.root", "RECREATE");
     //New tree for ekuivalent binning
     TTree *tEkvi = new TTree("tEkvi", "tEkvi");
-    //větev ptReco 
+    //větev ptReco
     Float_t ptRecoEkvi;
     tEkvi->Branch("ptRecoEkvi", &ptRecoEkvi, "ptRecoEkvi/F");
     //větev zReco
@@ -6557,7 +6578,7 @@ if (useGRefWeight) {
     tEkvi->Branch("lam6", &lam[iNConst], "lam6/D");
     tEkvi->Branch("lam7", &lam[iLambda10], "lam7/D");
 
-    
+
     for (Int_t iEntry = 0; iEntry < nEntries; iEntry++) {
 
         Float_t progress = 0.;
@@ -6629,7 +6650,7 @@ if (useGRefWeight) {
             static_cast<double>(recoJet.numberofconstituents),
             recoJet.lambda[iLambda10]
         };
-        double _recoNConst = recoJet.numberofconstituents;                        
+        double _recoNConst = recoJet.numberofconstituents;
         /**************************************************** */
 
 
@@ -6791,7 +6812,7 @@ if (useGRefWeight) {
         bool isFakePtLambdaCache[nAngularities];
 
         for (int i = 0; i < nAngularities; i++) {
-            
+
             isMatchedPtLambdaCache[i] = isMatchedPtCache;
 
             isMissPtLambdaCache[i] = isMissPtCache;
@@ -6837,7 +6858,7 @@ if (useGRefWeight) {
            weightPt = 1. / McPTRawD0Jet[centBin]->GetBinContent(McPTRawD0Jet[centBin]->FindBin(_mcJetPt)) *
                        pureFonll->Eval(_mcJetPt) *10000000000;
 
-            ///if (_centralityAlt > 40) weightPt *=   1. / McPTRawD0Jet[centBin]->GetBinContent(McPTRawD0Jet[centBin]->FindBin(_mcJetPt))  * std::exp(-8.0 * std::log(_mcJetPt / 8.0)-2.0 * std::pow(std::log(_mcJetPt / 8.0), 2));   
+            ///if (_centralityAlt > 40) weightPt *=   1. / McPTRawD0Jet[centBin]->GetBinContent(McPTRawD0Jet[centBin]->FindBin(_mcJetPt))  * std::exp(-8.0 * std::log(_mcJetPt / 8.0)-2.0 * std::pow(std::log(_mcJetPt / 8.0), 2));
            }   //pure FONLL //_mcJetPt}
         else
             weightPt = 1. / McPTRawD0[centBin]->GetBinContent(McPTRawD0[centBin]->FindBin(_mcD0Pt)) *
@@ -6882,7 +6903,7 @@ if (useGRefWeight) {
             cerr << "error, wrong weight" << endl;
             exit(1);
         }
-        
+
         if (weight < 0) cerr << weight << endl;
 
         hCentr->Fill(_centrality, weight);
@@ -6897,9 +6918,9 @@ if (useGRefWeight) {
 
         double pSWeight[nAngularities + 2];
         for (int i = 0; i < nAngularities + 2; ++i) pSWeight[i] = 1.0;
-        
 
-        
+
+
         pSWeight[0] = getPriorShapeWeight(_usePriorShapeWeighting, _mcJetPt, 0); //jetPt
         pSWeight[1] = getPriorShapeWeight(_usePriorShapeWeighting, _mcD0Z, 1); //z
         for (int i = 0; i < 6; i++) {
@@ -6912,7 +6933,7 @@ if (useGRefWeight) {
         }
         cout << endl;
         */
-        
+
 
         if (FillStandardRM) {
             if (!ClosureTest || goesToTrain) {
@@ -6977,7 +6998,7 @@ if (useGRefWeight) {
 
                     if (isMatchedPtZ) {
                         hRespZ[1][centBin]->Fill(_recoD0Z, _mcD0Z, weight*pSWeight[1]*pSWeight[0]);
-                        
+
                         Double_t coord4D[4] = {_recoJetPt, _recoD0Z, _mcJetPt, _mcD0Z};
 			hResponseFine4D[centBin][0]->Fill(coord4D, weight * pSWeight[1] * pSWeight[0]);
                         //hResponseFine4D[centBin][0]->Fill(_recoJetPt, _recoD0Z, _mcJetPt, _mcD0Z, weight*pSWeight[1]*pSWeight[0]);
@@ -7017,7 +7038,7 @@ if (useGRefWeight) {
                             hRespZHighRes[2 + iAng][centBin]->Fill(_recoLambda[iAng],_mcLambda[iAng]);
 
                             hResVar[centBin][iAng + 2][pTJetBinCut]->Fill((_mcLambda[iAng] - _recoLambda[iAng])/_mcLambda[iAng], weight*pSWeight[2 + iAng]*pSWeight[0]);
-                            
+
 
 
                         } else if (isMissPtLambda[iAng] && MissingJets){
@@ -7147,7 +7168,7 @@ if (useGRefWeight) {
 
     if (FillCacheRM)
     {
-    
+
         TFile *fCache = new TFile(Form(CacheRMFileName+"_%.0f_%.0f.root", minPtD0Cut, maxPtD0Cut), "RECREATE");
         fCache->cd();
 
@@ -7367,7 +7388,7 @@ if (useGRefWeight) {
 
 
 TString var = "z";
-   
+
 
     }
 
@@ -7461,9 +7482,9 @@ void LoadDataRealParams() {
 
         if (_d0Pt < minPtD0Cut) continue;
         if (_d0Pt >= maxPtD0Cut) continue;
-        
+
         int iCent = _centralityAlt < 10 ? 0 : _centralityAlt < 40 ? 1 : _centralityAlt < 80 ? 2 : -9;
-        
+
         if (iCent == -9) {
             cout << "Centrality out of range: " << _centralityAlt << endl;
             exit(0);
@@ -7473,7 +7494,7 @@ void LoadDataRealParams() {
             gRefMult->Fill(_gRefMult, _weight);
             D0MesonPtReal[iCent]->Fill(_d0Pt, _weight);
     }
-    
+
     realDataFileNew->Close();
 
 
@@ -7634,7 +7655,7 @@ void LoadDataRealParams() {
                                 mcJet.lambda[3], mcJet.lambda[4], mcJet.lambda[5]};
         double _recoLambda[nAngularities] = {recoJet.lambda[0], recoJet.lambda[1], recoJet.lambda[2],
                                 recoJet.lambda[3], recoJet.lambda[4], recoJet.lambda[5]};
-        double _recoNConst = recoJet.numberofconstituents;                        
+        double _recoNConst = recoJet.numberofconstituents;
 
 
         Int_t centBin9 = getCentralityBin99(recoJet.centrality); //0, 1, 2
@@ -7714,7 +7735,7 @@ void LoadDataRealParams() {
         //eta KinEffEta
         if (_recoNConst > 0 && (abs(_recoJetEta) > 0.6 && (abs(_mcJetEta) < 0.6))) {
             KinEffEta[centBin9].Fill(true, _mcJetPt); //cout << "Filling KinEffEta false, _mcJetEta = " << _mcJetEta << endl;
-    
+
         } else if (_recoNConst > 0 && (abs(_mcJetEta) < 0.6)&& (abs(_recoJetEta) < 0.6)) {
             KinEffEta[centBin9].Fill(false, _mcJetPt); //cout << "Filling KinEffEta true, _mcJetEta = " << _mcJetEta << endl;
         }
@@ -7725,7 +7746,7 @@ void LoadDataRealParams() {
         } else if (_recoNConst > 0 && (abs(_mcJetEta) < 0.6 && (abs(_recoJetEta) < 0.6))){
             FakeEffEta[centBin9].Fill(false, _mcJetPt);
         }
-        
+
         //1D pT //Měly by tu být váhy??? TO DO!!!
         if (_recoNConst > 0 && ((_recoJetPt) < recoJetPtMin || (_recoJetPt) >= recoJetPtMax)){
            KinEff1D[centBin9].Fill(false, _mcJetPt);
@@ -8274,7 +8295,7 @@ void LoadDataFactors() {
 
     //otevřít soubor s FONLL
     TFile *fileFONLL2 = TFile::Open("./Output/FONLL_D0Pt_0_31.root");
-    
+
     //TFile *fileFONLL2 = TFile::Open("./Output/FONLL_cPty0_6cut_0_31.root");
     //check if file is opened
     if (!fileFONLL2 || fileFONLL2->IsZombie()) {
@@ -9074,7 +9095,7 @@ void Machine(bool _fonllJet = true, bool _CutOfNegative = true, double _minJetPt
 {
     ApplyOverrideMacro(OverrideMacro);
 
-    TString InputFile;     
+    TString InputFile;
     if (InputFileIn) {
         InputFile = InputFileIn;
     } else {
@@ -9096,7 +9117,7 @@ void Machine(bool _fonllJet = true, bool _CutOfNegative = true, double _minJetPt
     if (_systematicSPlot == 3) sys = "_StudentTSignal";
     if (_systematicSPlot == 4) sys = "_NarrowFit";
     if (_systematicSPlot == 5) sys = "_WideFit";
-    if (_systematicSPlot == 6) sys = "_KeepNegative"; 
+    if (_systematicSPlot == 6) sys = "_KeepNegative";
     //Paper uncertainties
     if (_systematicSPlot == 7) sys = "_paperTPCTrackUp";
     if (_systematicSPlot == 8) sys = "_paperTPCTrackDown";
@@ -9114,51 +9135,57 @@ void Machine(bool _fonllJet = true, bool _CutOfNegative = true, double _minJetPt
     if (_systematicSPlot == 20) sys = "_paperSecondaryTrackDown";
     //Jet reconstruction
     if (_systematicSPlot == 21){
-        sys = "_jetRecEfficiency";
-        RealJetsFileData = "./Data/Output_real_final_01022026.root";
+        sys = "_jetRecEfficiencyMinus";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_trackEff_05052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
     if (_systematicSPlot == 22){
-        sys = "_jetnHitsFit13";
-        RealJetsFileData = "./Data/Output_ana_MidLow_nHitsFit13_12052026.root";
+        sys = "_jetRecEfficiencyPlus";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_nHitsFit13_06052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
     if (_systematicSPlot == 23){
-        sys = "_jetnHitsFit17";
-        RealJetsFileData = "./Data/Output_ana_MidLow_nHitsFit17_15052026.root";
+        sys = "_jetnHitsFit13";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_nHitsFit17_06052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
     if (_systematicSPlot == 24){
-        sys = "_jetKTDrop";
-        RealJetsFileData = "./Data/Output_ana_MidLow_kTDrop_12052026.root";
+        sys = "_jetnHitsFit17";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_kTDrop_07052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
     if (_systematicSPlot == 25){
-        sys = "_jetDCA2_8";
-        RealJetsFileData = "./Data/Output_ana_MidLow_DCA2_8_14052026.root";
+        sys = "_jetKTDrop";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_DCA2_8_09052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
     if (_systematicSPlot == 26){
-        sys = "_jetDCA3_2";
-        RealJetsFileData = "./Data/Output_ana_MidLow_DCA3_2_14052026.root";
+        sys = "_jetDCA2_8";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_DCA3_2_10052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
     if (_systematicSPlot == 27){
-        sys = "_jetHadronicCorr";
-        RealJetsFileData = "./Data/Output_ana_MidLow_hadrCorr_15052026.root";
+        sys = "_jetDCA3_2";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
         InputFile = RealJetsFileData;
-        McJetsFileData = "./Data/Output_MC_MidLow_hadrCorr_08052026.root"; 
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
+    }
+    if (_systematicSPlot == 28){
+        sys = "_jetHadronicCorr";
+        RealJetsFileData = "./Data/REAL_FINAL_23112026.root";
+        InputFile = RealJetsFileData;
+        McJetsFileData = "./Data/MC_FINAL_25112026.root";
     }
 
     _sys=sys;
 
-    if (_systematicSPlot >= 21 && _systematicSPlot <= 27) {
+    if (_systematicSPlot >= 21 && _systematicSPlot <= 28) {
     UseCachedRM = false;
     FillStandardRM = true;
 
@@ -9303,8 +9330,8 @@ outputFileMachine = OutputFile;
         //LoadDataNeilRM();
     }
 
-  
-                    
+
+
     //SaveFine();
 
     //Recalculate the centrality ranges
@@ -9338,7 +9365,7 @@ outputFileMachine = OutputFile;
     can->Divide(3, 2);
     std::vector<TGraphErrors*> gD0ShiftedPt(nCentralityBins);
 
-    if (!UseCachedRM){    
+    if (!UseCachedRM){
         for (int i = 0; i < nCentralityBins; i++) {
 
         can->cd(i + 1);
@@ -9581,7 +9608,7 @@ outputFileMachine = OutputFile;
         gPad->Update();  // DŮLEŽITÉ – vytvoří se interní graf
 
         auto graph = KinEffEta[iCent].GetPaintedGraph();
-        graph->GetYaxis()->SetTitleOffset(1.4); 
+        graph->GetYaxis()->SetTitleOffset(1.4);
 
         //yaxis range
         gPad->Update();  // důležité!
@@ -9594,7 +9621,7 @@ outputFileMachine = OutputFile;
         FakeEffEta[iCent].Draw();
         gPad->Update();
         auto graph2 = FakeEffEta[iCent].GetPaintedGraph();
-        graph2->GetYaxis()->SetTitleOffset(1.4); 
+        graph2->GetYaxis()->SetTitleOffset(1.4);
 
         gPad->Update();  // důležité!
 

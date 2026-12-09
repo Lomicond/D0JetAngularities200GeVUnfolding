@@ -61,3 +61,11 @@ __pycache__/
 
 # Local captured diff
 /Machine.C
+
+# Local pipeline runs and diagnostics
+/FinalRuns/
+/OutputERcov*/
+/RhoInvest/output_backup_*/
+*.before_*
+*.before-*
+*.bak

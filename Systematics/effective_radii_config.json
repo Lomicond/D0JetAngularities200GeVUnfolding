@@ -1,0 +1,14 @@
+{
+  "centroid": "center",
+  "jet_radius": 0.4,
+  "include_alpha_zero": true,
+  "mc_tree": "jets",
+  "mc_weight_branch": null,
+  "mc_rapidity_branch": "mcD0Rapidity",
+  "mc_rapidity_max": 0.6,
+  "mc_eta_max": 0.6,
+  "mc_jet_pt": [5.0, 20.0],
+  "mc_step_size": "100 MB",
+  "second_binning_pairing": "cartesian",
+  "centroid_error": "total_jacobian"
+}

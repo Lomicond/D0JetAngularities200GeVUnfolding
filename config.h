@@ -416,7 +416,7 @@ vector<Double_t> angMcBinsVecCustom[nCentralityBins][nAngularities] = {
                 {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
                 {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
         }
-        
+
 /*
         {//Centrality 0-10%
                 {0.,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.95,1.05},
@@ -445,7 +445,7 @@ vector<Double_t> angMcBinsVecCustom[nCentralityBins][nAngularities] = {
                 {0.,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.95,1.05},
 
         },*/
-        
+
 };
 
 
@@ -475,7 +475,7 @@ vector<Double_t> ptRecoBinsVec[nCentralityBins] = {
         {-15,-10,-5,0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 25,30},
         {-15,-10,-5,0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 25,30},
         {-15,-10,-5,0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 25,30},
-  
+
 */
      /*
             {3, 6, 9, 12, 15, 18, 21, 25,30},
@@ -560,7 +560,7 @@ vector<Double_t> angRecoBinsVec[nCentralityBins][nAngularities] = {
                 {0,0.0001, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.25, 0.35, 0.45, 1}, //l11.5
                 {0,0.0001, 0.025, 0.05, 0.075, 0.1, 0.125, 0.225, 0.325, 0.425, 0.525, 0.625, 0.8}, //l12
                 {0,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.0625, 0.1625, 0.2625, 0.4625, 0.8}, //l13
-                {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1}, 
+                {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1},
                 {0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9999, 1.0001},
                 {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
                 {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
@@ -570,7 +570,7 @@ vector<Double_t> angRecoBinsVec[nCentralityBins][nAngularities] = {
                 {0,0.0001, 0.025, 0.05, 0.075, 0.1, 0.125, 0.175, 0.225, 0.325, 0.425, 0.6}, //l11.5
                 {0,0.0001, 0.025, 0.05, 0.075, 0.1, 0.2, 0.3, 0.5, 0.7, 1}, //l12
                 {0,0.0001, 0.0125, 0.025, 0.0375, 0.05, 0.0625, 0.1625, 0.2625, 0.4625, 0.8}, //l13
-                {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1}, 
+                {0,0.0001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,0.7, 0.8, 1},
                 {0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.9999, 1.0001},
                 {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 10.5, 25.5}, // Nconst
                 {0., 0.4, 0.6, 0.8, 0.9, 0.95, 0.9999, 1.0001, 1.05} //l10
@@ -608,7 +608,7 @@ vector<Double_t> angRecoBinsVec[nCentralityBins][nAngularities] = {
 
 
         },*/
-        
+
 /*
 
         {//Centrality 0-10%
@@ -709,7 +709,7 @@ TH1F *hEff0_Sys, *hEff1_Sys, *hEff2_Sys, *hEff3_Sys, *hEff4_Sys;
 TH1F *hEff0, *hEff1, *hEff2, *hEff3, *hEff4;
 
 
-
+/* //Old way
 TH1D *PriorShapeWeights[8][2]; //[jetPt, z, ang0, ang1, ang2, ang3, ang4, ang5] [+20%/-20%]
 void LoadPriorShapeWeights(){
 
@@ -752,45 +752,102 @@ void LoadPriorShapeWeights(){
      fileAng->Close();
 
 }
+*/
+// 0 = nominal
+// 10/11 = jet pT tilt plus/minus
+// 20/21 = second observable tilt plus/minus
 int _usePriorShapeWeighting = 0;
 
-//int usePriorShapeWeighting = 0 //0 none, 1X JetpT, 2X second observable // X = 0 +20%; X = 1 -20%
-//iSecondVar = 0 for jetPt, 1 for z, 2-7 for ang0-ang5
-double getPriorShapeWeight(int usePriorShapeWeighting, double value, int iVariable){
+void LoadPriorShapeWeights(){}
 
-    int variableIndex = usePriorShapeWeighting / 10; //0-2
-    int direction = usePriorShapeWeighting % 10; //0-1
-    int variableId = variableIndex - 1;
-    int variableType = (iVariable == 0) ? 0 /*JetPt*/ : (iVariable >= 1 && iVariable <= 7) ? 1 /*z or lambda*/ : -1;
+// Indices:
+// 0 jetPt, 1 z,
+// 2 lambda1, 3 lambda1.5, 4 lambda2, 5 lambda3,
+// 6 lambda0.5, 7 pTD, 8 Nconst, 9 lambda0
+//
+// Reference intervals define the tilt strength, not cuts.
+const Double_t priorTiltLow[10] = {
+    5.0,
+    0.20,
+    0.05,
+    0.05,
+    0.05,
+    0.025,
+    0.20,
+    0.60,
+    1.0,
+    0.20
+};
 
-    bool isWeightNotUsed = (usePriorShapeWeighting==0);
-    bool isWeightNotUsedForVar = (variableId != variableType);
+const Double_t priorTiltHigh[10] = {
+    20.0,
+    0.80,
+    0.50,
+    0.45,
+    0.40,
+    0.35,
+    0.70,
+    0.90,
+    10.0,
+    0.80
+};
 
-    if (isWeightNotUsedForVar || isWeightNotUsed ) return 1.0; //no weighting
+double getPriorShapeWeight(
+    int usePriorShapeWeighting,
+    double value,
+    int iVariable)
+{
+    if (usePriorShapeWeighting == 0) return 1.0;
 
-    if (variableIndex < 1 || variableIndex > 2 || direction < 0 || direction > 1) {
-        cerr << "Invalid usePriorShapeWeighting = "
+    if (usePriorShapeWeighting != 10 &&
+        usePriorShapeWeighting != 11 &&
+        usePriorShapeWeighting != 20 &&
+        usePriorShapeWeighting != 21) {
+        cerr << "Invalid prior tilt code: "
              << usePriorShapeWeighting << endl;
         exit(1);
     }
 
-    if (iVariable < 0 || iVariable > 7) {
-        cerr << "Invalid iVariable = " << iVariable << endl;
+    if (iVariable < 0 || iVariable >= 10) {
+        cerr << "Invalid prior variable: " << iVariable << endl;
         exit(1);
     }
 
+    const int group = usePriorShapeWeighting / 10;
+    const int direction = usePriorShapeWeighting % 10;
 
-    double weight = PriorShapeWeights[iVariable][direction]->GetBinContent(PriorShapeWeights[iVariable][direction]->FindBin(value));
+    if (group == 1 && iVariable != 0) return 1.0;
+    if (group == 2 && iVariable == 0) return 1.0;
 
-    if (weight != weight || weight < 0) { //check for NaN or negative values
-        cerr << "Invalid weight for usePriorShapeWeighting = " << usePriorShapeWeighting
-             << ", iVariable = " << iVariable
-             << ", value = " << value << endl;
+    const Double_t ratio = (direction == 0) ? 1.20 : 0.80;
+    const Double_t low = priorTiltLow[iVariable];
+    const Double_t high = priorTiltHigh[iVariable];
+
+    Double_t weight = 1.0;
+
+    if (iVariable == 0) {
+        if (!(value > 0.0)) {
+            cerr << "Non-positive true jet pT in prior tilt: " << value << endl; exit(1);
+        }
+
+        const Double_t beta = TMath::Log(ratio)
+                            / TMath::Log(high / low);
+        weight = TMath::Power(value / low, beta);
+    } else {
+        const Double_t midpoint = 0.5 * (low + high);
+        const Double_t beta = TMath::Log(ratio) / (high - low);
+        weight = TMath::Exp(beta * (value - midpoint));
+    }
+
+    if (!TMath::Finite(weight) || weight <= 0.0) {
+        cerr << "Invalid prior weight: variable=" << iVariable
+             << ", value=" << value << endl;
         exit(1);
     }
+
     return weight;
-
 }
+
 
 TH1D * Efficiency1DCut[5];
 
