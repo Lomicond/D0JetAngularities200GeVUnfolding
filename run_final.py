@@ -433,6 +433,9 @@ def run_both(args):
         shutil.copy2(str(source),str(target))
         command=[sys.executable,str(target),'--root-file',str(first),'--root-file-5-10',str(second),
                  '--plotter',str(plotter),'--output-dir',str(output)]
+        for name in ('run_paired_reports.py', 'plot_systematics_combiner_diagnostics_v9.py'):
+            shutil.copy2(str(project/'Systematics'/name), str(output/name))
+        command += ['--run-1-10', str(one), '--run-5-10', str(five)]
         if test1 or test2: command.append('--test-only')
         run(args.root,one,'26_final_plots_both',command)
         (output/'inputs.json').write_text(json.dumps(dict(pair,root_1_10=str(first),root_5_10=str(second),
@@ -481,6 +484,18 @@ def import_shared_splots(root, work, manifest):
     return paths
 
 
+def check_python_dependencies():
+    import importlib
+    failures = []
+    for module in ('numpy', 'pandas', 'matplotlib', 'scipy', 'uproot'):
+        try:
+            importlib.import_module(module)
+        except Exception as exc:
+            failures.append(module + ': ' + str(exc))
+    if failures:
+        raise RuntimeError('Python dependencies unavailable in ' + sys.executable + '\n' + '\n'.join(failures))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--d0-min', type=int, choices=[1,5], default=None, help='New run D0 lower bound; resume reads manifest')
@@ -501,6 +516,7 @@ def main():
     ap.add_argument('--prior-config', type=Path, help='Import ONLY the analytic prior block; keep saved nominal config unchanged')
     ap.add_argument('--centroid', choices=['center','linear','exponential'], help='Effective-radius estimator only; all three are also saved for comparison')
     args = ap.parse_args()
+    check_python_dependencies()
     global NO_PLOTS, EFFECTIVE_CENTROID
     NO_PLOTS = args.no_plots
     EFFECTIVE_CENTROID = args.centroid
@@ -1037,6 +1053,10 @@ def execute_pipeline(root, work, check_only, start, prior_config):
                           if Path(v).name != 'SysErrorsPaper.root'}
     if str(paper_input) not in manifest['inputs'].values():
         manifest['inputs'][str(paper_input)] = str(paper_input)
+    # Comparison files are currently opened unconditionally by Machine.C.
+    for name in ('OutputFile.root', '4.root', 'komp.root'):
+        path = work/'Data'/name
+        manifest['inputs'][str(path)] = str(path.resolve())
     checks = [(p, paper_systematics_keys() if Path(p).resolve()==paper_input else [])
               for p in manifest['inputs'].values()]
     root_check(root, work, checks, 'check_inputs')

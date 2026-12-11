@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Use v17 for one D0 interval or both intervals and their comparison."""
 import argparse
+import subprocess
+import sys
 import importlib.util
 from pathlib import Path
 from contextlib import ExitStack
@@ -14,7 +16,11 @@ def main():
     parser.add_argument('--plotter', required=True)
     parser.add_argument('--output-dir', required=True)
     parser.add_argument('--test-only', action='store_true')
+    parser.add_argument('--run-1-10', type=Path)
+    parser.add_argument('--run-5-10', type=Path)
     args = parser.parse_args()
+    if bool(args.run_1_10) != bool(args.run_5_10):
+        parser.error('Supply both --run-1-10 and --run-5-10')
     if args.root_file_5_10 and args.d0_min != 1:
         parser.error('With both files, --root-file is the 1--10 result')
     spec = importlib.util.spec_from_file_location('final_plot_v17', args.plotter)
@@ -23,6 +29,7 @@ def main():
     if plot.uproot is None:
         raise RuntimeError("Final plots require uproot (python3 -m pip install uproot).")
     plot.Method = 'ICS'
+    plot.SHOW_EDGE_BINS = {}    
     if args.test_only: plot.PRELIMINARY_LABEL = 'TEST ONLY'
     plot.VERSION_TAG = '_v9'
     output = Path(args.output_dir)
@@ -63,6 +70,10 @@ def main():
             raise RuntimeError('Missing/empty plot: '+str(path))
         with path.open('rb') as f:
             if f.read(5)!=b'%PDF-': raise RuntimeError('Invalid PDF: '+str(path))
+    if args.run_1_10:
+        subprocess.run([sys.executable, str(Path(__file__).with_name('run_paired_reports.py')),
+            '--run-1-10', str(args.run_1_10), '--run-5-10', str(args.run_5_10),
+            '--output-dir', str(output)], check=True)
     print('FINAL_PLOTS_OK: '+str(output))
 
 

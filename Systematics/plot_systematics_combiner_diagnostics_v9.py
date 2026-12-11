@@ -497,12 +497,17 @@ def plot_component_collection(
     title_suffix: str,
     ymax: float,
     dpi: int,
+    ax=None,
 ) -> bool:
     if not rows:
         return False
 
     x, xlabels, xlabel = x_values_and_labels(rows, x_mode)
-    fig, ax = plt.subplots(figsize=(10.5, 6.2))
+    external_axes = ax is not None
+    if external_axes:
+        fig = ax.figure
+    else:
+        fig, ax = plt.subplots(figsize=(10.5, 6.2))
 
     n_drawn = 0
     for i, (key, label) in enumerate(components):
@@ -523,7 +528,8 @@ def plot_component_collection(
         n_drawn += 1
 
     if n_drawn == 0:
-        plt.close(fig)
+        if not external_axes:
+            plt.close(fig)
         return False
 
     ax.set_title(make_title(rows, title_suffix))
@@ -535,6 +541,8 @@ def plot_component_collection(
         ax.set_ylim(0.0, ymax)
     autoset_xticks(ax, x, xlabels)
     ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0, fontsize=8)
+    if external_axes:
+        return True
     fig.tight_layout(rect=[0.0, 0.0, 0.78, 1.0])
 
     if out_png is not None:
@@ -910,6 +918,7 @@ def plot_barlow_one(
     x_mode: str,
     ymax: float,
     dpi: int,
+    axes=None,
 ) -> bool:
     if not rows:
         return False
@@ -930,7 +939,11 @@ def plot_barlow_one(
     if not var_rows:
         return False
 
-    fig, axes = plt.subplots(3, 1, figsize=(11.0, 10.0), sharex=True)
+    external_axes = axes is not None
+    if external_axes:
+        fig = axes[0].figure
+    else:
+        fig, axes = plt.subplots(3, 1, figsize=(11.0, 10.0), sharex=True)
     titles = ["Before Barlow: |variation - nominal|", "Barlow threshold", "After Barlow"]
     ylabels = ["raw [%]", r"$\sigma_{\mathrm{stat,diff}}$ [%]", "used [%]"]
 
@@ -977,6 +990,11 @@ def plot_barlow_one(
             fontsize=7.5,
             frameon=False,
         )
+    if ymax > 0:
+        for ax in axes:
+            ax.set_ylim(0, ymax)
+    if external_axes:
+        return True
     fig.tight_layout(rect=[0.0, 0.0, 0.78, 1.0])
 
     if out_png is not None:
