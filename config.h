@@ -1298,7 +1298,7 @@ void LoadEfficiency2D() {
 }
 
 
-double BrRatioD0 = 0.0395;
+double BrRatioD0 = 0.03940;
 void NormalizeFinalSpectraPt(TH1D *hist, const Int_t color) {
 
 for (int i = 1; i <= hist->GetNbinsX(); i++) {

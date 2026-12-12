@@ -4767,8 +4767,8 @@ void ProcessSpectra(TH1 *R){
         double width = R->GetBinWidth(i);
         double center = fabs(R->GetBinCenter(i));
 
-        R->SetBinContent(i,val/width/2./1.2/TMath::Pi()/center/0.0395/2);
-        R->SetBinError(i,er/width/2./1.2/TMath::Pi()/center/0.0395/2);
+        R->SetBinContent(i,val/width/2./1.2/TMath::Pi()/center/BrRatioD0/2);
+        R->SetBinError(i,er/width/2./1.2/TMath::Pi()/center/BrRatioD0/2);
     }
 }
 void plotFinalComp(TCanvas *can, const char *ScanDir = "default") {
