@@ -328,7 +328,7 @@ LIDO_MANUAL_X_RANGE = {
 # and denominator.
 APPLY_BR_UNCERTAINTY_TO_SPECTRA = True
 APPLY_BR_UNCERTAINTY_TO_RCP = False
-BR_RATIO_D0 = 0.0395
+BR_RATIO_D0 = 0.0394
 BR_RATIO_D0_ERR = 0.0003
 
 # Horizontal legend settings for overlay plots with all angularities.
@@ -352,6 +352,14 @@ RCP_OVERLAY_HEADER_FONTSIZE = 8.5
 # Set first/last to False if the corresponding edge bin should be hidden
 # in spectra and R_CP plots.  The values are applied after reading the ROOT
 # graphs, so the input ROOT file is not modified.
+# Per D0 interval, number of bins hidden at the high end. E.g.
+# {"1_10": {"all": 1}, "5_10": {"all": 2, "l21": 3}}.
+# Empty entries retain SHOW_EDGE_BINS. Only data are trimmed.
+DROP_LAST_BY_RANGE = {"1_10": {}, "5_10": {}}
+# Width in printer's points. Zero restores the exact-width boxes.
+NARROW_SYS_PT = 0.0
+NARROW_BIN_MAX_WIDTH = 0.00021
+
 SHOW_EDGE_BINS = {
     0: {"first": True, "last": True},  # z
     1: {"first": True, "last": False},  # lambda_1^1
@@ -1304,7 +1312,7 @@ def get_lido_spectrum_result(
         #ncoll_factor = ncoll_values[iCent]
         ncoll_ref = ncoll_values[2]  # 40-80%
         ncoll_factor = ncoll_values[iCent] / ncoll_ref
-        br_factor = 0.0395 / 2
+        br_factor = 0.0394 / 2
         total_factor = lido_spectrum_total_factor(x, iCent)
 
         return {
@@ -1324,7 +1332,7 @@ def get_lido_spectrum_result(
         #ncoll_factor = ncoll_values[iCent]
         ncoll_ref = ncoll_values[2]  # 40-80%
         ncoll_factor = ncoll_values[iCent] / ncoll_ref        
-        br_factor = 0.0395 / 2
+        br_factor = 0.0394 / 2
         total_factor = lido_spectrum_total_factor(x, iCent)
         return {
             "x": x,
@@ -1626,7 +1634,7 @@ def draw_lido_model(
 
     return True
 
-def apply_edge_bin_visibility(res: Dict[str, np.ndarray | str], iLamb: int) -> Dict[str, np.ndarray | str]:
+def apply_edge_bin_visibility(res: Dict[str, np.ndarray | str], iLamb: int, range_key=None) -> Dict[str, np.ndarray | str]:
     """Hide the first and/or last bin for a selected variable.
 
     Controlled by SHOW_EDGE_BINS at the top of the file.  The function returns
@@ -1644,8 +1652,16 @@ def apply_edge_bin_visibility(res: Dict[str, np.ndarray | str], iLamb: int) -> D
     mask = np.ones(n, dtype=bool)
     if not show_first:
         mask[0] = False
-    if not show_last and n > 1:
-        mask[-1] = False
+    if range_key is None:
+        range_key = next((k for k, label in D0_PT_RANGE_LABELS.items()
+                          if label == d0_pt_range_label), None)
+    rules = DROP_LAST_BY_RANGE.get(range_key, {})
+    name = spectrum_job_dir.get(iLamb)
+    count = rules.get(name, rules.get("all", int(not show_last and n > 1)))
+    if not isinstance(count, int) or count < 0 or count + int(not show_first) >= n:
+        raise ValueError(f"{range_key}/{name}: cannot hide {count} trailing bins out of {n}")
+    if count:
+        mask[-count:] = False
 
     out: Dict[str, np.ndarray | str] = dict(res)
     for key in ["x", "y", "exl", "exh", "stat_low", "stat_high", "syst_low", "syst_high"]:
@@ -1739,6 +1755,16 @@ def add_sys_boxes(
         y0 = yi - yl
         height = yl + yh
         if skip_nonpositive and y0 <= 0:
+            if yi <= 0:
+                continue
+            y0 = yi * 1.0e-6
+            height = yi + yh - y0
+        # Width in points is a display convention only. Use flat ends so
+        # the vertical extent stays exactly [yi-yl, yi+yh], even on log axes.
+        if NARROW_SYS_PT > 0 and 0 < xl + xh <= NARROW_BIN_MAX_WIDTH:
+            ax.plot([xi, xi], [y0, yi + yh], color=color, alpha=alpha,
+                    linewidth=NARROW_SYS_PT, solid_capstyle="butt",
+                    linestyle="-", zorder=zorder, label="_nolegend_")
             continue
         rect = Rectangle(
             (xi - xl, y0),
@@ -3016,7 +3042,7 @@ def plot_spectra_overlay_by_centrality(
                 if show_lido_model and lido_f is not None:
                     lido_res = get_lido_spectrum_result(lido_f, iCent, iLamb)
                     if lido_res is not None:
-                        lido_res = apply_edge_bin_visibility(lido_res, iLamb)
+                        lido_res = apply_edge_bin_visibility(lido_res, iLamb, range_key="model")
                         if draw_lido_spectrum_model(ax, lido_res, color=color):
                             lido_drawn_any = True
                             y_lido = np.asarray(lido_res.get("y", []), dtype=float)
@@ -3226,7 +3252,7 @@ def plot_d0_pt_range_comparison_panel(
                     )
                     continue
 
-                res = apply_edge_bin_visibility(res, iLamb)
+                res = apply_edge_bin_visibility(res, iLamb, range_key)
                 res = apply_spectrum_global_uncertainties(res)
                 x = np.asarray(res["x"], dtype=float)
                 y = np.asarray(res["y"], dtype=float)

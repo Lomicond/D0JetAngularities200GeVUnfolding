@@ -1,0 +1,45 @@
+{
+  "run": null,
+  "run_5_10": null,
+  "default_panels": ["CompAna", "L0512", "L12_510", "Lrest_110", "Lrest_510"],
+  "panels": {
+    "CompAna": {
+      "range": "both",
+      "alphas": [0.5, 1, 3],
+      "centralities": ["0-10", "40-80"]
+    },
+    "L0512": {
+      "range": "1_10",
+      "alphas": [0.5, 1, 2]
+    },
+    "L12_510": {
+      "range": "5_10",
+      "alphas": [1, 2]
+    },
+    "Lrest_510": {
+      "range": "5_10",
+      "complement_of": "L12_510"
+    },
+    "Lrest_110": {
+      "range": "1_10",
+      "complement_of": "L0512"
+    }
+  },
+  "rcp": ["0-10/10-40", "0-10/40-80"],
+  "drop_last": {
+    "1_10": {"all": 0, "1": 1, "2": 1, "3": 1, "1.5": 1},
+    "5_10": {"all": 1, "2": 2, "3": 1, "0.5": 2}
+  },
+  "narrow_sys_pt": 10,
+  "preliminary": false,
+  "lido": "auto",
+  "mass": {
+    "min_d0_pt": 1,
+    "max_d0_pt": 10,
+    "min_jet_pt": null,
+    "max_jet_pt": null,
+    "max_abs_jet_eta": 0.6,
+    "max_abs_d0_rapidity": 0.6,
+    "hatch": false
+  }
+}

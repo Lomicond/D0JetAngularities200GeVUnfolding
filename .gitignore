@@ -69,3 +69,14 @@ __pycache__/
 *.before_*
 *.before-*
 *.bak
+
+.venv-final/
+.venv-paper/
+
+# Local production and model inputs
+/CondorFinal/
+/Systematics/LIDO/
+/Systematics/LIDO_old/
+/jets_inputs_final.json
+/FinalPlotsBothUpdate.patch
+/paper-v17.patch
